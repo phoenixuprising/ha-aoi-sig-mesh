@@ -152,12 +152,13 @@ async def test_node_devices_link_to_the_network_the_way_this_version_wants(
 
     info = entity_module.node_device_info(coordinator, first_record(bulb_entry))
 
+    info_dict = entity_module.device_info_dict(info)
     if by_id:
-        assert info["via_device_id"] == network.id
-        assert "via_device" not in info
+        assert info_dict["via_device_id"] == network.id
+        assert "via_device" not in info_dict
     else:
-        assert info["via_device"] == (DOMAIN, coordinator.network_id)
-        assert "via_device_id" not in info
+        assert info_dict["via_device"] == (DOMAIN, coordinator.network_id)
+        assert "via_device_id" not in info_dict
 
 
 def first_record(entry: Any) -> Any:

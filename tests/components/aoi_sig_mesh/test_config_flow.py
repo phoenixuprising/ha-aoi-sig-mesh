@@ -21,11 +21,11 @@ from homeassistant.data_entry_flow import AbortFlow, FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service_info.bluetooth import BluetoothServiceInfo
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.aoi_sig_mesh.const import DOMAIN, PROXY_SERVICE_UUID, TUYA_DOMAIN
 from custom_components.aoi_sig_mesh.coordinator import held_networks
 from custom_components.aoi_sig_mesh.store import AddressBook, _StrictStore
+from tests.components.aoi_sig_mesh.pytest_compat import MockConfigEntry
 from tests.sim.mesh_sim import APP_KEY, NET_KEY, SimNode
 
 from .conftest import NETWORK_ID, make_entry, node_data

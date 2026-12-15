@@ -20,10 +20,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.aoi_sig_mesh.const import DOMAIN, TUYA_DOMAIN
 from custom_components.aoi_sig_mesh.coordinator import MeshCoordinator, held_networks
+from tests.components.aoi_sig_mesh.pytest_compat import MockConfigEntry
 from tests.sim.mesh_sim import APP_KEY, NET_KEY, SimMesh, SimNode
 from tests.sim.sim_radio import SimRadio
 

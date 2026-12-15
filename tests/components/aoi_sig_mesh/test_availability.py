@@ -12,7 +12,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.aoi_sig_mesh import coordinator as coordinator_module
 from custom_components.aoi_sig_mesh.const import CONF_IDLE_TIMEOUT, CONF_PUBLISH_SETUP, DOMAIN
@@ -23,6 +22,7 @@ from custom_components.aoi_sig_mesh.mesh.models import (
     OP_ONOFF_STATUS,
     encode_opcode,
 )
+from tests.components.aoi_sig_mesh.pytest_compat import async_fire_time_changed
 from tests.sim.mesh_sim import CLIENT, SimMesh, SimNode
 from tests.sim.sim_radio import BULB_MAC, SimRadio
 

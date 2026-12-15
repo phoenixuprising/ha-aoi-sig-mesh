@@ -45,8 +45,12 @@ def test_ci_tests_the_oldest_and_a_newer_ha() -> None:
     versions = [re.search(r"homeassistant==([\d.]+)", row["pins"]).group(1) for row in rows]
     as_tuples = [tuple(int(part) for part in v.split(".")) for v in versions]
     assert as_tuples[0] == min(as_tuples) and len(set(as_tuples)) == len(as_tuples) >= 2
-    for row in rows:  # the harness pins one HA version: they must match
+    for row in rows[:-1]:
         assert "pytest-homeassistant-custom-component==" in row["pins"]
+    newest = rows[-1]
+    newest_version = re.search(r"homeassistant==([\d.]+)", newest["pins"]).group(1)
+    assert f"'pytest-homeassistant[bluetooth]=={newest_version}'" in newest["pins"]
+    assert "pytest-homeassistant-custom-component==" not in newest["pins"]
 
 
 def steps(name: str) -> list[dict]:

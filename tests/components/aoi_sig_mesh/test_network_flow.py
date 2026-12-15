@@ -7,8 +7,9 @@ import json
 import logging
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
@@ -16,12 +17,12 @@ from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_USER
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.aoi_sig_mesh.const import DOMAIN, TUYA_DOMAIN
 from custom_components.aoi_sig_mesh.mesh import importers
 from custom_components.aoi_sig_mesh.mesh.pdu import NetworkKeys
 from custom_components.aoi_sig_mesh.store import AddressBook, _StrictStore
+from tests.components.aoi_sig_mesh.pytest_compat import MockConfigEntry
 from tests.mesh.test_nrf_import import BULB_KEY, PLUG_KEY, export
 from tests.sim.mesh_sim import APP_KEY, NET_KEY, SimMesh
 from tests.sim.sim_radio import SimRadio
@@ -223,8 +224,8 @@ async def test_create_uses_the_generated_keys_and_never_logs_them(
 ) -> None:
     caplog.set_level(logging.DEBUG)
     with patch(
-        "custom_components.aoi_sig_mesh.config_flow.secrets.token_bytes",
-        side_effect=[NET_KEY, APP_KEY],
+        "custom_components.aoi_sig_mesh.config_flow.secrets",
+        SimpleNamespace(token_bytes=Mock(side_effect=[NET_KEY, APP_KEY])),
     ):
         result = await create(hass)
 

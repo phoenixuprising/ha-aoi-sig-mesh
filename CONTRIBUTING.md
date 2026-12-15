@@ -18,19 +18,24 @@ python3 -m venv .venv
 .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pytest -q
 ```
 
-The Home Assistant tests need Python 3.14 and the versions in `.github/workflows/tests.yml`. CI
-runs them on the oldest Home Assistant we support and on a recent one, and a test fails on any
-call Home Assistant reports as deprecated. For the oldest:
+The Home Assistant tests need Python 3.14 and the versions in
+`.github/workflows/tests.yml`. CI runs them on Home Assistant 2026.5, 2026.10, and
+the newest release, and a test fails on any call Home Assistant reports as deprecated.
+The newest release uses the official `pytest-homeassistant[bluetooth]` plugin; the older
+versions use the custom-component plugin. For the oldest:
 
 ```sh
 python3.14 -m venv .venv-ha
 .venv-ha/bin/pip install homeassistant==2026.5.4 pytest-homeassistant-custom-component==0.13.333 \
   aiousbwatcher==1.1.2 serialx==1.7.3 aioesphomeapi==44.24.1
 .venv-ha/bin/pip install $(.venv-ha/bin/python tools/ci_ha_pins.py)
-.venv-ha/bin/python -m pytest -c tests/components/aoi_sig_mesh/pytest.ini tests/components/aoi_sig_mesh -q
+.venv-ha/bin/python -m pytest -c tests/components/aoi_sig_mesh/pytest.ini -p no:respx tests/components/aoi_sig_mesh -q
 ```
 
-CI runs both on every push and pull request.
+For the newest release, install
+`homeassistant==2026.12.2 'pytest-homeassistant[bluetooth]==2026.12.2'` with the
+corresponding pins from `.github/workflows/tests.yml`. CI runs all three versions on every
+push and pull request.
 
 ## Pull requests
 

@@ -30,7 +30,6 @@ for _info in pkgutil.iter_modules(_mesh.__path__):
 
 from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
 
 from custom_components.aoi_sig_mesh import coordinator as coordinator_module  # noqa: E402
 from custom_components.aoi_sig_mesh.const import (  # noqa: E402
@@ -57,6 +56,7 @@ from custom_components.aoi_sig_mesh.coordinator import MeshCoordinator  # noqa: 
 from custom_components.aoi_sig_mesh.mesh import connection, control, proxy  # noqa: E402
 from custom_components.aoi_sig_mesh.mesh.node import ROLE_ONOFF, MeshNode  # noqa: E402
 from custom_components.aoi_sig_mesh.mesh.pdu import NetworkKeys  # noqa: E402
+from tests.components.aoi_sig_mesh.pytest_compat import MockConfigEntry  # noqa: E402
 from tests.sim.mesh_sim import APP_KEY, CLIENT, NET_KEY, SimMesh, SimNode  # noqa: E402
 from tests.sim.sim_radio import BULB_MAC, SimRadio  # noqa: E402
 

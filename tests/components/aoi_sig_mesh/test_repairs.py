@@ -12,7 +12,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.aoi_sig_mesh import coordinator as coordinator_module
 from custom_components.aoi_sig_mesh.const import DOMAIN
@@ -20,6 +19,7 @@ from custom_components.aoi_sig_mesh.coordinator import MeshCoordinator
 from custom_components.aoi_sig_mesh.mesh.errors import SeqNotSaved
 from custom_components.aoi_sig_mesh.repairs import IvIndexJumpFlow, async_create_fix_flow
 from custom_components.aoi_sig_mesh.store import NetworkStore
+from tests.components.aoi_sig_mesh.pytest_compat import async_fire_time_changed
 from tests.sim.mesh_sim import SimMesh, SimNode
 
 from .conftest import until

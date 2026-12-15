@@ -13,7 +13,6 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.aoi_sig_mesh import coordinator as coordinator_module
 from custom_components.aoi_sig_mesh.const import CONF_CONFIGURED, CONF_MAC, CONF_ROLE, DOMAIN
@@ -27,6 +26,7 @@ from custom_components.aoi_sig_mesh.mesh.configure import ConfigureError
 from custom_components.aoi_sig_mesh.mesh.errors import LinkClosedError, SeqNotSaved
 from custom_components.aoi_sig_mesh.mesh.models import encode_opcode, parse_opcode
 from custom_components.aoi_sig_mesh.store import NetworkStore
+from tests.components.aoi_sig_mesh.pytest_compat import async_fire_time_changed
 from tests.sim.mesh_sim import CLIENT, SimMesh, SimNode
 from tests.sim.sim_radio import BULB_MAC, SimRadio
 

@@ -32,10 +32,13 @@ jobs:
             pins: >-
               homeassistant==2026.5.4 pytest-homeassistant-custom-component==0.13.333
               aiousbwatcher==1.1.2 serialx==1.7.3 aioesphomeapi==44.24.1
-          - name: newest
+          - name: '2026.10'
             pins: >-
               homeassistant==2026.10.1 pytest-homeassistant-custom-component==0.13.372
               aiousbwatcher==1.1.2 serialx==1.11.0
+          - name: newest
+            pins: >-
+              homeassistant==2026.12.2 'pytest-homeassistant[bluetooth]==2026.12.2'
     name: ha (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v5
@@ -48,4 +51,4 @@ jobs:
       - run: pip list | grep -iE "^(homeassistant|habluetooth|bleak|bleak-retry-connector) "
       - run: >-
           python -m pytest -c tests/components/aoi_sig_mesh/pytest.ini
-          tests/components/aoi_sig_mesh -q -p no:cacheprovider
+          tests/components/aoi_sig_mesh -q -p no:cacheprovider -p no:respx

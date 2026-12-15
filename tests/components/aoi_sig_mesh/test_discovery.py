@@ -11,7 +11,6 @@ from homeassistant.config_entries import SOURCE_BLUETOOTH, SOURCE_IGNORE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.bluetooth import BluetoothServiceInfo
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.aoi_sig_mesh import config_flow
 from custom_components.aoi_sig_mesh import provision as provision_module
@@ -19,6 +18,7 @@ from custom_components.aoi_sig_mesh.const import DOMAIN, PROVISIONING_SERVICE_UU
 from custom_components.aoi_sig_mesh.mesh import provisioner
 from custom_components.aoi_sig_mesh.mesh.pdu import NetworkKeys
 from custom_components.aoi_sig_mesh.store import AddressBook
+from tests.components.aoi_sig_mesh.pytest_compat import MockConfigEntry
 from tests.sim.mesh_sim import APP_KEY, NET_KEY, SimMesh
 from tests.sim.prov_sim import SimUnprovisioned
 from tests.sim.sim_radio import BULB_MAC, SimRadio

@@ -757,9 +757,9 @@ class MeshCoordinator:
         identifier = (DOMAIN, f"{self.network_id}_{record.node.unicast:04x}")
         if (device := entry_device(self.hass, self.entry.entry_id, identifier)) is None:
             return
-        from .entity import node_device_info  # entity imports this module
+        from .entity import device_info_dict, node_device_info  # entity imports this module
 
-        info = node_device_info(self, record)
+        info = device_info_dict(node_device_info(self, record))
         dr.async_get(self.hass).async_update_device(
             device.id,
             manufacturer=info.get("manufacturer"),

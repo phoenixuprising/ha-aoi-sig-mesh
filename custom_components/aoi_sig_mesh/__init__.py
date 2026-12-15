@@ -20,7 +20,7 @@ from .const import (
     ROLE_LIGHT,
 )
 from .coordinator import MeshCoordinator, held_networks, released_signal
-from .entity import network_device_info
+from .entity import device_info_dict, network_device_info
 from .radio import HaBluetoothRadio
 from .store import NetworkStore
 
@@ -44,7 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AoiConfigEntry) -> bool:
     await coordinator.async_prime()  # the first seq block is on disk before any link starts
     # node devices point at it with via_device, so it must exist before they are created
     dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **network_device_info(coordinator)
+        config_entry_id=entry.entry_id, **device_info_dict(network_device_info(coordinator))
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if entry.unique_id in held_networks(hass):  # the import flow releases it
