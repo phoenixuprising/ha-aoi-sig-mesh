@@ -32,7 +32,15 @@ from .models import (
     parse_ctl_temperature_range_status,
 )
 from .network import MeshNetwork
-from .node import ROLE_CTL, ROLE_CTL_TEMP, ROLE_HEALTH, ROLE_LIGHTNESS, ROLE_ONOFF, MeshNode
+from .node import (
+    ROLE_CTL,
+    ROLE_CTL_TEMP,
+    ROLE_HEALTH,
+    ROLE_LIGHTNESS,
+    ROLE_ONOFF,
+    UNICAST_MAX,
+    MeshNode,
+)
 from .proxy import ProxyLink
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,6 +89,13 @@ async def configure_node(
             node.unicast, config_composition_get(0), OP_COMPOSITION_STATUS, dev_key=dev_key
         )
         composition = parse_composition_status(reply.params)
+        if composition.page != 0:
+            raise ValueError(f"unsupported page {composition.page}")
+        last_address = node.unicast + len(composition.elements) - 1
+        if last_address > UNICAST_MAX:
+            raise ValueError(
+                f"element range 0x{node.unicast:04X}-0x{last_address:04X} is not unicast"
+            )
     except (MeshError, ValueError) as err:
         raise ConfigureError("composition", str(err)) from err
 

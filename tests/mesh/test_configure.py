@@ -98,6 +98,39 @@ def test_configure_is_idempotent_for_an_already_configured_node():
     run(scenario())
 
 
+def test_composition_range_must_fit_unicast_before_appkey_add():
+    async def scenario():
+        sim = SimMesh()
+        bulb = sim.add_node("ctl", unicast=0x7FFF, configured=False)
+        network, link = await open_link(sim)
+        node = bare_node(bulb)
+        before = node.to_dict()
+        with pytest.raises(ConfigureError) as err:
+            await configure_node(link, network, node, publish=True)
+        assert err.value.step == "composition"
+        assert "element range 0x7FFF-0x8000 is not unicast" in str(err.value)
+        assert node.to_dict() == before
+        assert bulb.has_app_key is False
+
+    run(scenario())
+
+
+def test_nonzero_composition_page_is_rejected():
+    async def scenario():
+        sim = SimMesh()
+        bulb = sim.add_node("ctl", configured=False)
+        original = bulb.composition
+        bulb.composition = lambda: CompositionData(
+            1, 0x07D0, 0x0280, 0x3737, 10, 3, original().elements
+        )
+        network, link = await open_link(sim)
+        with pytest.raises(ConfigureError, match="composition: unsupported page 1"):
+            await configure_node(link, network, bare_node(bulb), publish=True)
+        assert bulb.has_app_key is False
+
+    run(scenario())
+
+
 def test_a_silent_node_fails_at_composition():
     async def scenario():
         sim = SimMesh()
