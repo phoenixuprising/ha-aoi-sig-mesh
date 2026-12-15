@@ -124,6 +124,19 @@ async def test_import_creates_the_network_and_disables_the_old_entry(
     assert await AddressBook(hass).async_used_nodes(NETWORK_ID) == [(0x00B0, 2)]
 
 
+async def test_import_skips_reserved_node_block_and_leaves_old_entry_enabled(
+    hass: HomeAssistant,
+) -> None:
+    source = tuya_entry(hass)
+    await AddressBook(hass).async_add_nodes(NETWORK_ID, [(0x7F00, 2)])
+
+    result = await run_import(hass, source, disable_old=False)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].data["address"] == 0x7F02
+    assert source.disabled_by is None
+
+
 async def test_import_can_leave_the_old_entry_enabled(hass: HomeAssistant) -> None:
     source = tuya_entry(hass)
 

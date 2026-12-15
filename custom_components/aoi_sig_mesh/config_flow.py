@@ -690,7 +690,8 @@ class AoiSigMeshConfigFlow(ProvisionSteps, ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason=reason)
             used: list[tuple[int, int]] = []
         else:
-            used = await AddressBook(self.hass).async_used(network_id)
+            book = AddressBook(self.hass)
+            used = [*await book.async_used(network_id), *await book.async_used_nodes(network_id)]
             await self.async_set_unique_id(network_id, raise_on_progress=False)
         self._existing, self._ignored = existing, ignored
         return import_tuya_entry(source.title, source.data, used_addresses=used)
