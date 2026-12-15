@@ -242,11 +242,13 @@ def _bad_length(name: str, params: bytes) -> MalformedPDUError:
 
 
 def parse_onoff_status(params: bytes) -> OnOffStatus:
+    if len(params) not in (1, 3):
+        raise _bad_length("Generic OnOff Status", params)
+    if any(value not in (0, 1) for value in params[:2]):
+        raise MalformedPDUError("invalid Generic OnOff state")
     if len(params) == 1:
         return OnOffStatus(bool(params[0]), None, None)
-    if len(params) == 3:
-        return OnOffStatus(bool(params[0]), bool(params[1]), decode_transition(params[2]))
-    raise _bad_length("Generic OnOff Status", params)
+    return OnOffStatus(bool(params[0]), bool(params[1]), decode_transition(params[2]))
 
 
 def parse_lightness_status(params: bytes) -> LightnessStatus:

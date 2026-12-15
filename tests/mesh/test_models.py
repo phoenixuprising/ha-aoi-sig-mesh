@@ -134,6 +134,12 @@ def test_parse_onoff_status():
     assert parse_onoff_status(b"\x00\x01\x0a") == OnOffStatus(False, True, 1_000)
 
 
+@pytest.mark.parametrize("params", [b"\x02", b"\x01\xff\x0a", b"\x02\x00\x0a"])
+def test_onoff_rejects_invalid_present_or_target(params):
+    with pytest.raises(MalformedPDUError):
+        parse_onoff_status(params)
+
+
 def test_parse_lightness_status():
     assert parse_lightness_status(bytes.fromhex("0080")) == LightnessStatus(0x8000, None, None)
     assert parse_lightness_status(bytes.fromhex("0080ffff0a")) == LightnessStatus(
