@@ -13,6 +13,7 @@ OP_COMPOSITION_STATUS = 0x02
 OP_PUBLICATION_SET = 0x03
 OP_APPKEY_STATUS = 0x8003
 OP_COMPOSITION_GET = 0x8008
+OP_PUBLICATION_GET = 0x8018
 OP_PUBLICATION_STATUS = 0x8019
 OP_MODEL_APP_BIND = 0x803D
 OP_MODEL_APP_STATUS = 0x803E
@@ -87,6 +88,22 @@ def config_model_publication_set(
         )
         + encode_model_id(model_id)
     )
+
+
+def config_model_publication_get(element: int, model_id: int) -> bytes:
+    return (
+        encode_opcode(OP_PUBLICATION_GET) + struct.pack("<H", element) + encode_model_id(model_id)
+    )
+
+
+def parse_publication_status(params: bytes) -> tuple[int, int, int, int, int]:
+    """Return status, element, destination, AppKey index and SIG model ID."""
+    if len(params) != 12:
+        raise MalformedPDUError("publication status must be exactly 12 bytes for a SIG model")
+    status, element, destination, key_flags, model_id = struct.unpack("<BHHH3xH", params)
+    if key_flags & 0xE000:
+        raise MalformedPDUError("publication status has reserved key flag bits set")
+    return status, element, destination, key_flags & KEY_INDEX_MAX, model_id
 
 
 def config_node_reset() -> bytes:

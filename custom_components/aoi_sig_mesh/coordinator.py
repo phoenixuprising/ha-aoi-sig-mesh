@@ -769,7 +769,7 @@ class MeshCoordinator:
             sw_version=info.get("sw_version"),
         )
 
-    async def _async_refresh_all(self, link: ProxyLink) -> None:
+    async def _async_refresh_all(self, link: ProxyLink, *, periodic: bool = False) -> None:
         self._refreshing += 1
         try:
             for index, record in enumerate(list(self.nodes.values())):
@@ -777,11 +777,13 @@ class MeshCoordinator:
                     await asyncio.sleep(REFRESH_STAGGER)
                 if not link.is_connected:
                     return
-                await self._async_refresh(link, record)
+                await self._async_refresh(link, record, touch_activity=not periodic)
         finally:
             self._refreshing -= 1
 
-    async def _async_refresh(self, link: ProxyLink, record: NodeRecord) -> None:
+    async def _async_refresh(
+        self, link: ProxyLink, record: NodeRecord, *, touch_activity: bool = True
+    ) -> None:
         try:
             await NodeCommands(link, record.node, record.quirks, self._tids).refresh()
         except (LinkClosedError, SeqNotSaved) as err:
@@ -789,14 +791,15 @@ class MeshCoordinator:
         except MeshTimeout:
             self._failed(record)
         finally:
-            self.manager.touch()  # only get_link() counts as activity: a long read is too
+            if touch_activity:
+                self.manager.touch()  # a long read must not count as idle time
 
     async def _async_poll(self, _now: datetime) -> None:
         if self._refreshing:
             _LOGGER.debug("%s: the last round of reads is still running", self.entry.title)
             return
         if (link := self.manager.link) is not None:
-            self._spawn(self._async_refresh_all(link), "aoi_sig_mesh poll")
+            self._spawn(self._async_refresh_all(link, periodic=True), "aoi_sig_mesh poll")
 
     @callback
     def _failed(self, record: NodeRecord) -> None:
@@ -1030,12 +1033,8 @@ class MeshCoordinator:
 
     async def async_identify(self, subentry_id: str) -> None:
         record = self.nodes[subentry_id]
-        currently_on = bool(record.confirmed.on)  # the blinks end where the node really is
-        # Its only timeout is a plug's Health Attention, which an unbound Health Server drops
-        # silently: that says nothing about whether the node is reachable.
-        await self._async_command(
-            record, lambda commands: commands.identify(currently_on=currently_on), count_miss=False
-        )
+        # An unbound model can drop Identify requests even when the node is reachable.
+        await self._async_command(record, lambda commands: commands.identify(), count_miss=False)
 
     @callback
     def async_reconnect(self) -> None:

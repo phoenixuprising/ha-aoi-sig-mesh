@@ -82,7 +82,7 @@ Leave **Disable the old entry** on. The old entry is disabled, because the two i
 
 On the device, choose **Manage device**:
 - **Change device type:** for example, show a plug that drives a lamp as a light.
-- **Run setup again:** repeat the setup for a device that was reset by hand or misbehaves. It keeps its type.
+- **Run setup again:** repeat the setup for a device that was reset by hand or misbehaves. It keeps its type. Run setup again after changing the publication option to apply it to an existing device.
 - **Reset and remove:** sends the device a factory reset, then removes it. If the device doesn't confirm (it is unplugged or out of range), nothing is deleted unless you tick **Delete it here even if it does not confirm**. Then factory-reset the device by hand before you use it again.
 
 Deleting a device any other way removes it from Home Assistant but leaves it holding the network keys.

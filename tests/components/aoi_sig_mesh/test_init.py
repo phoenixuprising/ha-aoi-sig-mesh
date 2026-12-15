@@ -6,7 +6,7 @@ import asyncio
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -545,6 +545,24 @@ async def test_the_idle_timer_restarts_after_each_setup_and_read(
 
     start = events.index("configure done")
     assert events[start:] == ["configure done", "touch", "refresh done", "touch"]
+
+
+async def test_periodic_poll_does_not_reset_idle_timer(
+    hass: HomeAssistant, bulb_entry: Any
+) -> None:
+    coordinator: MeshCoordinator = bulb_entry.runtime_data
+    touches: list[bool] = []
+    await until(lambda: coordinator._refreshing == 0)
+    refresh = AsyncMock(return_value=1)
+    with (
+        patch.object(coordinator.manager, "touch", lambda: touches.append(True)),
+        patch.object(coordinator_module.NodeCommands, "refresh", refresh),
+    ):
+        await coordinator._async_poll(dt_util.utcnow())
+        await until(lambda: coordinator._refreshing == 0 and refresh.await_count == 1)
+
+    refresh.assert_awaited_once()
+    assert touches == []
 
 
 async def test_tids_continue_across_a_reload(

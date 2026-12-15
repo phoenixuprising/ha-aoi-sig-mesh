@@ -6,12 +6,14 @@ from mesh.config import (
     config_appkey_add,
     config_composition_get,
     config_model_app_bind,
+    config_model_publication_get,
     config_model_publication_set,
     config_node_reset,
     encode_composition,
     encode_model_id,
     pack_key_indexes,
     parse_composition_status,
+    parse_publication_status,
     parse_status_code,
 )
 from mesh.errors import MalformedPDUError
@@ -49,6 +51,10 @@ def test_model_app_bind():
     assert config_model_app_bind(0x00B1, 0, VENDOR_MODEL) == bytes.fromhex("803db1000000d0070400")
 
 
+def test_model_publication_get():
+    assert config_model_publication_get(0x1234, 0x1300) == bytes.fromhex("801834120013")
+
+
 def test_model_publication_set():
     assert config_model_publication_set(0x00B0, 0x0001, 0, 0x1300) == bytes.fromhex(
         "03b00001000000ff00000013"
@@ -65,6 +71,29 @@ def test_model_publication_set():
         credential=True,
     )
     assert message == bytes.fromhex("03b0000100001005411a0013")
+
+
+def test_parse_publication_status_sig():
+    assert parse_publication_status(bytes.fromhex("00b00001000000ff00000013")) == (
+        0,
+        0x00B0,
+        1,
+        0,
+        0x1300,
+    )
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        bytes.fromhex("00b00001000000ff00000013")[:-1],
+        bytes.fromhex("00b00001000000ff00000013") + bytes(2),
+        bytes.fromhex("00b00001000020ff00000013"),
+    ],
+)
+def test_parse_publication_status_rejects_malformed_or_vendor(params):
+    with pytest.raises(MalformedPDUError):
+        parse_publication_status(params)
 
 
 def test_node_reset():

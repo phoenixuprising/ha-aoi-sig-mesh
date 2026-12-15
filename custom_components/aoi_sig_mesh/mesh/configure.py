@@ -14,8 +14,10 @@ from .config import (
     config_appkey_add,
     config_composition_get,
     config_model_app_bind,
+    config_model_publication_get,
     config_model_publication_set,
     parse_composition_status,
+    parse_publication_status,
     parse_status_code,
 )
 from .errors import LinkClosedError, MeshError, SeqNotSaved
@@ -32,7 +34,15 @@ from .models import (
     parse_ctl_temperature_range_status,
 )
 from .network import MeshNetwork
-from .node import ROLE_CTL, ROLE_CTL_TEMP, ROLE_HEALTH, ROLE_LIGHTNESS, ROLE_ONOFF, MeshNode
+from .node import (
+    ROLE_CTL,
+    ROLE_CTL_TEMP,
+    ROLE_HEALTH,
+    ROLE_LIGHTNESS,
+    ROLE_ONOFF,
+    UNICAST_MAX,
+    MeshNode,
+)
 from .proxy import ProxyLink
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,6 +91,13 @@ async def configure_node(
             node.unicast, config_composition_get(0), OP_COMPOSITION_STATUS, dev_key=dev_key
         )
         composition = parse_composition_status(reply.params)
+        if composition.page != 0:
+            raise ValueError(f"unsupported page {composition.page}")
+        last_address = node.unicast + len(composition.elements) - 1
+        if last_address > UNICAST_MAX:
+            raise ValueError(
+                f"element range 0x{node.unicast:04X}-0x{last_address:04X} is not unicast"
+            )
     except (MeshError, ValueError) as err:
         raise ConfigureError("composition", str(err)) from err
 
@@ -120,15 +137,17 @@ async def configure_node(
         ):
             result.bound.append(role)
 
-    if publish:
-        for role, model_id in BIND_ORDER:
-            if role not in result.bound:
-                continue
+    for role, model_id in BIND_ORDER:
+        if role not in result.bound:
+            continue
+        if publish:
             access = config_model_publication_set(
                 node.models[role], network.address, network.app_key_index, model_id
             )
             if await _config_step(link, node, access, OP_PUBLICATION_STATUS, f"publication {role}"):
                 result.published.append(role)
+        else:
+            await _clear_own_publication(link, network, node, role, model_id)
 
     if ROLE_CTL in result.bound or ROLE_CTL_TEMP in result.bound:
         result.kelvin_range = await _read_range(link, node, result.bound)
@@ -146,6 +165,43 @@ async def configure_node(
             "bind health",
         )
     return result
+
+
+async def _clear_own_publication(
+    link: ProxyLink, network: MeshNetwork, node: MeshNode, role: str, model_id: int
+) -> None:
+    """Clear only a publication proven to be ours; unknown replies are left untouched."""
+    element = node.models[role]
+    try:
+        reply = await link.request(
+            node.unicast,
+            config_model_publication_get(element, model_id),
+            OP_PUBLICATION_STATUS,
+            dev_key=node.dev_key,
+            attempts=1,
+        )
+        status, reported_element, destination, app_index, reported_model = parse_publication_status(
+            reply.params
+        )
+    except (LinkClosedError, SeqNotSaved):
+        raise
+    except (MeshError, ValueError):
+        return
+    if (
+        status != STATUS_SUCCESS
+        or reported_element != element
+        or reported_model != model_id
+        or destination != network.address
+        or app_index != network.app_key_index
+    ):
+        return
+    await _config_step(
+        link,
+        node,
+        config_model_publication_set(element, 0, network.app_key_index, model_id),
+        OP_PUBLICATION_STATUS,
+        f"clear publication {role}",
+    )
 
 
 async def _config_step(
