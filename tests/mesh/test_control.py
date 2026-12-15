@@ -21,6 +21,7 @@ from mesh.models import (
     OP_HEALTH_ATTENTION_SET,
     OP_LIGHTNESS_SET,
     OP_LIGHTNESS_STATUS,
+    OP_ONOFF_GET,
     OP_ONOFF_SET,
     OP_ONOFF_SET_UNACK,
     OP_ONOFF_STATUS,
@@ -63,7 +64,7 @@ async def open_link(sim, state=None):
 
 
 def sets(sim_node):
-    return [(dst, opcode) for dst, opcode, _ in sim_node.received if opcode != 0x8201]
+    return [(dst, opcode) for dst, opcode, _ in sim_node.received if opcode != OP_ONOFF_GET]
 
 
 def msg(opcode, params):
@@ -370,9 +371,7 @@ def test_identify_uses_acknowledged_health_attention_when_bound():
         sim = SimMesh()
         bulb = sim.add_node("ctl")
         link, _ = await open_link(sim)
-        await NodeCommands(link, node_for(bulb), Quirk.NONE, TidCounter()).identify(
-            currently_on=False
-        )
+        await NodeCommands(link, node_for(bulb), Quirk.NONE, TidCounter()).identify()
         await asyncio.sleep(0.01)
         assert sets(bulb) == [(0x00B0, OP_HEALTH_ATTENTION_SET)]  # answered: no blink
         assert bulb.attention == 5
@@ -389,9 +388,7 @@ def test_identify_blinks_a_light_whose_health_is_not_bound_and_restores_it():
         bulb.bindings.discard((0x00B0, 0x0002))
         bulb.on = True
         link, _ = await open_link(sim)
-        await NodeCommands(link, node_for(bulb), Quirk.NONE, TidCounter()).identify(
-            currently_on=True
-        )
+        await NodeCommands(link, node_for(bulb), Quirk.NONE, TidCounter()).identify()
         await asyncio.sleep(0.01)
         attention = [s for s in sets(bulb) if s[1] == OP_HEALTH_ATTENTION_SET]
         assert attention and bulb.attention == 0
@@ -408,9 +405,7 @@ def test_identify_on_a_plug_whose_health_is_not_bound_fails_without_toggling():
         plug.bindings.discard((plug.unicast, 0x0002))
         link, _ = await open_link(sim)
         with pytest.raises(MeshTimeout):
-            await NodeCommands(link, node_for(plug), Quirk.NONE, TidCounter()).identify(
-                currently_on=True
-            )
+            await NodeCommands(link, node_for(plug), Quirk.NONE, TidCounter()).identify()
         assert {opcode for _, opcode in sets(plug)} == {OP_HEALTH_ATTENTION_SET}
 
     run(scenario())
@@ -424,7 +419,7 @@ def test_identify_blinks_a_light_without_health_and_restores_it():
         link, _ = await open_link(sim)
         node = node_for(bulb)
         node.models.pop("health")
-        await NodeCommands(link, node, Quirk.NONE, TidCounter()).identify(currently_on=True)
+        await NodeCommands(link, node, Quirk.NONE, TidCounter()).identify()
         await asyncio.sleep(0.01)
         assert sets(bulb) == [(0x00B0, OP_ONOFF_SET_UNACK)] * 6
         assert bulb.on is True
@@ -442,7 +437,7 @@ def test_identify_cancelled_mid_blink_restores_the_light(monkeypatch):
         node = node_for(bulb)
         node.models.pop("health")
         commands = NodeCommands(link, node, Quirk.NONE, TidCounter())
-        task = asyncio.ensure_future(commands.identify(currently_on=True))
+        task = asyncio.ensure_future(commands.identify())
         async with asyncio.timeout(1.0):
             while bulb.on:  # the first blink turned it off
                 await asyncio.sleep(0.01)
@@ -458,15 +453,26 @@ def test_identify_cancelled_mid_blink_restores_the_light(monkeypatch):
     run(scenario())
 
 
+def test_identify_does_not_blink_when_onoff_read_fails():
+    async def scenario():
+        sim = SimMesh()
+        bulb = sim.add_node("ctl", health=False)
+        bulb.bindings.remove((bulb.unicast, 0x1000))
+        link, _ = await open_link(sim)
+        with pytest.raises(MeshTimeout):
+            await NodeCommands(link, node_for(bulb), Quirk.NONE, TidCounter()).identify()
+        assert {opcode for _, opcode, _ in bulb.received} == {OP_ONOFF_GET}
+
+    run(scenario())
+
+
 def test_identify_refuses_a_plug_without_health():
     async def scenario():
         sim = SimMesh()
         plug = sim.add_node("onoff")
         link, _ = await open_link(sim)
         with pytest.raises(ValueError):
-            await NodeCommands(link, node_for(plug), Quirk.NONE, TidCounter()).identify(
-                currently_on=True
-            )
+            await NodeCommands(link, node_for(plug), Quirk.NONE, TidCounter()).identify()
         assert sets(plug) == []
 
     run(scenario())

@@ -258,7 +258,7 @@ class NodeCommands:
             dev_key=self._node.dev_key,
         )
 
-    async def identify(self, *, currently_on: bool) -> None:
+    async def identify(self) -> None:
         """Health Attention if the node answers it; lights blink three times instead.
 
         Attention is AppKey-secured, so a node whose Health Server is not bound drops it
@@ -283,15 +283,18 @@ class NodeCommands:
         elif not self._node.is_light:
             raise ValueError("identify needs Health Attention on a plug")
         address = self._address(ROLE_ONOFF)
-        on = currently_on
+        status = await self._link.request(address, onoff_get(), OP_ONOFF_STATUS)
+        onoff = parse_onoff_status(status.params)
+        initial_on = onoff.present if onoff.target is None else onoff.target
+        on = initial_on
         try:
             for _ in range(BLINKS * 2):
                 on = not on
                 await self._link.send(address, onoff_set(on, self._tids.next(address), ack=False))
                 await asyncio.sleep(BLINK_INTERVAL)
         finally:
-            if on != currently_on:  # cut short mid-blink: put the light back as it was
+            if on != initial_on:  # cut short mid-blink: put the light back as it was
                 # Best effort: the cancel or error that got us here is what the caller sees.
                 with contextlib.suppress(Exception):
                     tid = self._tids.next(address)
-                    await self._link.send(address, onoff_set(currently_on, tid, ack=False))
+                    await self._link.send(address, onoff_set(initial_on, tid, ack=False))

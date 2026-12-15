@@ -1028,12 +1028,8 @@ class MeshCoordinator:
 
     async def async_identify(self, subentry_id: str) -> None:
         record = self.nodes[subentry_id]
-        currently_on = bool(record.confirmed.on)  # the blinks end where the node really is
-        # Its only timeout is a plug's Health Attention, which an unbound Health Server drops
-        # silently: that says nothing about whether the node is reachable.
-        await self._async_command(
-            record, lambda commands: commands.identify(currently_on=currently_on), count_miss=False
-        )
+        # An unbound model can drop Identify requests even when the node is reachable.
+        await self._async_command(record, lambda commands: commands.identify(), count_miss=False)
 
     @callback
     def async_reconnect(self) -> None:

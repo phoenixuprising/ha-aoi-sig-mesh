@@ -52,6 +52,7 @@ async def test_a_light_whose_health_is_not_bound_blinks_instead(
     try:
         record = next(iter(coordinator.nodes.values()))
         await until(lambda: coordinator.connected and record.confirmed.on is True)
+        record.confirmed.on = False  # stale cache: the physical lamp is still on
         lamp.received.clear()
 
         await press(hass, "button.hall_lamp_identify")
