@@ -221,6 +221,20 @@ def test_text_that_is_not_a_json_object_is_bad_json(text):
     assert caught.value.reason == "bad_json"
 
 
+@pytest.mark.parametrize("error", [ValueError("integer conversion limit"), RecursionError()])
+def test_json_decoder_errors_are_typed_and_do_not_echo_input(monkeypatch, error):
+    text = "sensitive input"
+
+    def fail(_text):
+        raise error
+
+    monkeypatch.setattr(json, "loads", fail)
+    with pytest.raises(NrfImportError) as caught:
+        import_nrf_json(text)
+    assert caught.value.reason == "bad_json"
+    assert text not in str(caught.value)
+
+
 def test_error_messages_never_carry_keys():
     data = export()
     data["netKeys"][0]["key"] = NET_KEY.hex()[:30]

@@ -390,8 +390,8 @@ def import_nrf_json(text: str, *, used_addresses: Iterable[tuple[int, int]] = ()
     """
     try:
         data = json.loads(text)
-    except ValueError as err:
-        raise NrfImportError("bad_json", f"not JSON: {err.msg}") from None
+    except (ValueError, RecursionError):
+        raise NrfImportError("bad_json", "not valid JSON") from None
     if not isinstance(data, dict):
         raise NrfImportError("bad_json", "not a JSON object")
 
