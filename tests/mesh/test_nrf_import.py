@@ -177,6 +177,29 @@ def test_unusable_nodes_are_skipped_and_counted():
     assert result.skipped == 3
 
 
+@pytest.mark.parametrize(
+    "addresses",
+    [
+        ("0004", "0002", "0003"),  # unsorted; the plug overlaps the bulb
+        ("0001", "0002", "0002"),  # duplicate starts
+        ("0003", "0002", "0004"),  # a skipped provisioner overlaps a device
+    ],
+)
+def test_overlapping_node_blocks_are_rejected_including_skipped_nodes(addresses):
+    data = export()
+    for raw, address in zip(data["nodes"], addresses, strict=True):
+        raw["unicastAddress"] = address
+    with pytest.raises(NrfImportError) as caught:
+        load(data)
+    assert caught.value.reason == "bad_address"
+
+
+def test_adjacent_node_blocks_are_accepted():
+    data = export()
+    data["nodes"].reverse()
+    assert sorted(node.node.unicast for node in load(data).nodes) == [2, 4]
+
+
 def test_a_node_without_composition_is_imported_for_setup():
     data = export()
     data["nodes"][2]["elements"] = []
