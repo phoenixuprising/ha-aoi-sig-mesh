@@ -85,6 +85,19 @@ def test_apply_status_prefers_target_and_keeps_lightness_while_off():
     assert state.on is False
 
 
+@pytest.mark.parametrize(
+    ("opcode", "params"),
+    [(OP_LIGHTNESS_STATUS, "0080"), (OP_CTL_STATUS, "0080a00f")],
+)
+def test_off_via_onoff_status_preserves_off_for_nonzero_levels(opcode, params):
+    state = NodeState(on=False)
+    apply_status(state, msg(opcode, params), Quirk.OFF_VIA_ONOFF)
+    assert state.on is False
+    assert state.lightness == 0x8000
+    if opcode == OP_CTL_STATUS:
+        assert state.kelvin == 4000
+
+
 def test_apply_status_ignores_other_and_malformed_messages():
     state = NodeState()
     assert apply_status(state, msg(0x8007, "05")) is None

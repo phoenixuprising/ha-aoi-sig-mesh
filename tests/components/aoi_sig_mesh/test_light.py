@@ -37,11 +37,15 @@ from custom_components.aoi_sig_mesh.light import (
     lightness_to_brightness,
 )
 from custom_components.aoi_sig_mesh.mesh.models import (
+    OP_CTL_STATUS,
     OP_CTL_TEMP_SET,
     OP_CTL_TEMP_SET_UNACK,
+    OP_LIGHTNESS_STATUS,
     OP_ONOFF_SET,
+    OP_ONOFF_STATUS,
 )
 from custom_components.aoi_sig_mesh.mesh.node import KELVIN_DEFAULT_MAX, KELVIN_DEFAULT_MIN
+from custom_components.aoi_sig_mesh.mesh.proxy import AccessMessage
 from tests.sim.mesh_sim import SimMesh, SimNode
 from tests.sim.sim_radio import SimRadio
 
@@ -115,6 +119,37 @@ async def test_off_uses_onoff_with_the_transition(
     assert params[0] == 0
     assert params[2] == 20  # 20 steps of 100 ms
     assert hass.states.get(LAMP).state == "off"
+
+
+@pytest.mark.parametrize(
+    ("opcode", "params"),
+    [(OP_LIGHTNESS_STATUS, b"\x00\x80"), (OP_CTL_STATUS, b"\x00\x80\xa0\x0f")],
+)
+async def test_lightness_status_after_tuya_off_does_not_turn_light_on(
+    hass: HomeAssistant,
+    bulb: SimNode,
+    bulb_entry: Any,
+    opcode: int,
+    params: bytes,
+) -> None:
+    coordinator = bulb_entry.runtime_data
+
+    coordinator._on_message(AccessMessage(bulb.unicast, 0x0001, OP_ONOFF_STATUS, b"\x00", False))
+    coordinator._on_message(AccessMessage(bulb.unicast, 0x0001, opcode, params, False))
+
+    record = first_record(bulb_entry)
+    assert not record.state.on
+    assert not record.confirmed.on
+    assert record.state.lightness == 0x8000
+    assert hass.states.get(LAMP).state == "off"
+
+    coordinator._on_message(AccessMessage(bulb.unicast, 0x0001, OP_ONOFF_STATUS, b"\x01", False))
+
+    assert record.state.on
+    assert record.confirmed.on
+    state = hass.states.get(LAMP)
+    assert state.state == "on"
+    assert state.attributes[ATTR_BRIGHTNESS] == 128
 
 
 async def test_a_wall_switch_change_shows_up_in_home_assistant(

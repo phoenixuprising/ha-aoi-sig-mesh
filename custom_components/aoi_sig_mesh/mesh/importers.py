@@ -390,8 +390,8 @@ def import_nrf_json(text: str, *, used_addresses: Iterable[tuple[int, int]] = ()
     """
     try:
         data = json.loads(text)
-    except ValueError as err:
-        raise NrfImportError("bad_json", f"not JSON: {err.msg}") from None
+    except (ValueError, RecursionError):
+        raise NrfImportError("bad_json", "not valid JSON") from None
     if not isinstance(data, dict):
         raise NrfImportError("bad_json", "not a JSON object")
 
@@ -448,6 +448,11 @@ def import_nrf_json(text: str, *, used_addresses: Iterable[tuple[int, int]] = ()
             nodes.append(node)
         elif str(raw.get("UUID", "")).upper() not in provisioner_uuids:
             skipped += 1
+    previous_end = 0
+    for start, count in sorted(occupied):
+        if start <= previous_end:
+            raise NrfImportError("bad_address", "node address ranges overlap")
+        previous_end = start + count - 1
     for exclusion in _nrf_list(data, "networkExclusions"):
         if not isinstance(exclusion, Mapping):
             raise NrfImportError("bad_json", "a networkExclusions entry is not an object")
