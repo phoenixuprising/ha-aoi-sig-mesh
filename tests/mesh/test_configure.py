@@ -1,10 +1,16 @@
 import pytest
 
 from mesh import proxy
-from mesh.config import OP_MODEL_APP_BIND, OP_MODEL_APP_STATUS, CompositionData, Element
+from mesh.config import (
+    OP_MODEL_APP_BIND,
+    OP_MODEL_APP_STATUS,
+    OP_PUBLICATION_GET,
+    CompositionData,
+    Element,
+)
 from mesh.configure import ConfigureError, configure_node
 from mesh.errors import LinkClosedError, SeqNotSaved
-from mesh.models import OP_CTL_TEMP_RANGE_GET, OP_CTL_TEMP_RANGE_STATUS
+from mesh.models import OP_CTL_TEMP_RANGE_GET, OP_CTL_TEMP_RANGE_STATUS, encode_opcode
 from mesh.network import MeshNetwork
 from mesh.node import KELVIN_DEFAULT_MAX, KELVIN_DEFAULT_MIN, MeshNode
 from mesh.proxy import ProxyLink
@@ -81,6 +87,80 @@ def test_configure_without_publication_and_on_a_plug():
         assert plug.publications == {}
         assert result.kelvin_range is None
         assert node.models == {"onoff": 0x00B0}
+
+    run(scenario())
+
+
+def test_rerunning_setup_without_publication_clears_our_publications_only():
+    async def scenario():
+        sim = SimMesh()
+        bulb = sim.add_node("ctl")
+        network, link = await open_link(sim, address=0x1234)
+        node = bare_node(bulb)
+        published = await configure_node(link, network, node, publish=True)
+        assert len(published.published) == 4
+        assert sum(address == network.address for address in bulb.publications.values()) == 4
+        unrelated_model = (bulb.unicast, 0x0002)
+        bulb.publications[unrelated_model] = network.address
+        bulb.publication_app_indexes[unrelated_model] = network.app_key_index + 1
+
+        result = await configure_node(link, network, node, publish=False)
+
+        assert result.published == []
+        assert all(
+            bulb.publications[(element, model)] == 0
+            for element, model in (
+                (bulb.unicast, 0x1000),
+                (bulb.unicast, 0x1300),
+                (bulb.unicast, 0x1303),
+                (bulb.unicast + 1, 0x1306),
+            )
+        ), bulb.publications
+        assert bulb.publications[unrelated_model] == network.address
+
+    run(scenario())
+
+
+def test_rerunning_setup_preserves_foreign_publications():
+    async def scenario():
+        sim = SimMesh()
+        bulb = sim.add_node("ctl")
+        network, link = await open_link(sim, address=0x1234)
+        node = bare_node(bulb)
+        await configure_node(link, network, node, publish=True)
+        foreign_destination = (bulb.unicast, 0x1000)
+        foreign_appkey = (bulb.unicast, 0x1300)
+        bulb.publications[foreign_destination] = 0xC001
+        bulb.publication_app_indexes[foreign_appkey] = network.app_key_index + 1
+
+        result = await configure_node(link, network, node, publish=False)
+
+        assert result.published == []
+        assert bulb.publications[foreign_destination] == 0xC001
+        assert bulb.publication_app_indexes[foreign_appkey] == network.app_key_index + 1
+        assert bulb.publications[(bulb.unicast, 0x1303)] == 0
+        assert bulb.publications[(bulb.unicast + 1, 0x1306)] == 0
+
+    run(scenario())
+
+
+def test_failed_publication_read_propagates_link_failure():
+    async def scenario():
+        sim = SimMesh()
+        bulb = sim.add_node("onoff")
+        network, link = await open_link(sim)
+        node = bare_node(bulb)
+        await configure_node(link, network, node, publish=True)
+        original_request = link.request
+
+        async def fail_publication_read(destination, access, response, **kwargs):
+            if access.startswith(encode_opcode(OP_PUBLICATION_GET)):
+                raise LinkClosedError("link closed")
+            return await original_request(destination, access, response, **kwargs)
+
+        link.request = fail_publication_read
+        with pytest.raises(LinkClosedError):
+            await configure_node(link, network, node, publish=False)
 
     run(scenario())
 

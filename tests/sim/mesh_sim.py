@@ -20,6 +20,7 @@ from mesh.config import (
     OP_MODEL_APP_STATUS,
     OP_NODE_RESET,
     OP_NODE_RESET_STATUS,
+    OP_PUBLICATION_GET,
     OP_PUBLICATION_SET,
     OP_PUBLICATION_STATUS,
     STATUS_SUCCESS,
@@ -161,6 +162,7 @@ class SimNode:
     reset: bool = False
     bindings: set[tuple[int, int]] = field(default_factory=set)
     publications: dict[tuple[int, int], int] = field(default_factory=dict)
+    publication_app_indexes: dict[tuple[int, int], int] = field(default_factory=dict)
     received: list[tuple[int, int, bytes]] = field(default_factory=list)
     tids: dict[int, tuple[int, float]] = field(default_factory=dict)  # dst: (TID, when)
     retransmissions: int = 0
@@ -266,6 +268,15 @@ class SimNode:
             if status == STATUS_SUCCESS:
                 self.bindings.add((element, model))
             return [(me, encode_opcode(OP_MODEL_APP_STATUS) + bytes([status]) + params)]
+        if opcode == OP_PUBLICATION_GET and len(params) in (4, 6):
+            element = struct.unpack_from("<H", params)[0]
+            model = _model_id(params[2:])
+            status = self._model_status(element, model)
+            destination = self.publications.get((element, model), 0)
+            app_index = self.publication_app_indexes.get((element, model), 0)
+            reply = struct.pack("<BHHHBBB", status, element, destination, app_index, 0xFF, 0, 0)
+            reply += params[2:]
+            return [(me, encode_opcode(OP_PUBLICATION_STATUS) + reply)]
         if opcode == OP_PUBLICATION_SET and len(params) in (11, 13):
             element, publish = struct.unpack_from("<HH", params)
             model = _model_id(params[9:])
@@ -274,6 +285,9 @@ class SimNode:
                 status = STATUS_INVALID_MODEL
             if status == STATUS_SUCCESS:
                 self.publications[(element, model)] = publish
+                self.publication_app_indexes[(element, model)] = (
+                    struct.unpack_from("<H", params, 4)[0] & 0xFFF
+                )
             return [(me, encode_opcode(OP_PUBLICATION_STATUS) + bytes([status]) + params)]
         if opcode == OP_NODE_RESET:
             self.reset = True
